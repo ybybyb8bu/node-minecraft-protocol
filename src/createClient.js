@@ -7,7 +7,9 @@ const encrypt = require('./client/encrypt')
 const keepalive = require('./client/keepalive')
 const compress = require('./client/compress')
 const auth = require('./client/mojangAuth')
-const microsoftAuth = require('./client/microsoftAuth')
+// Lazy load microsoftAuth to avoid pulling prismarine-auth in offline mode (RN compatibility).
+// eslint-disable-next-line no-unused-vars
+let microsoftAuth
 const setProtocol = require('./client/setProtocol')
 const play = require('./client/play')
 const tcpDns = require('./client/tcp_dns')
@@ -48,6 +50,7 @@ function createClient (options) {
         onReady()
         break
       case 'microsoft':
+        microsoftAuth = microsoftAuth || require('./client/microsoftAuth')
         if (options.realms) {
           microsoftAuth.realmAuthenticate(client, options).then(() => microsoftAuth.authenticate(client, options)).catch((err) => client.emit('error', err)).then(onReady)
         } else {
