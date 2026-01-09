@@ -70,7 +70,23 @@ class TolerantFullPacketParser extends Transform {
         : Date.now()
       const __rnMs = __rnT1 - __rnT0
       if (typeof __DEV__ !== 'undefined' && __DEV__ && __rnMs > 50) {
-        console.log('[minecraft-protocol] slow parse', { name: packet?.data?.name, ms: __rnMs, bytes: chunk.length })
+        // Throttle logs: in RN dev builds, frequent console logs can become the main bottleneck and
+        // starve keep_alive processing, leading to server-side timeouts and socket closes.
+        const now = __rnT1
+        const last = this.__rnLastSlowParseAt || 0
+        if (now - last >= 2000) {
+          const suppressed = this.__rnSuppressedSlowParseCount || 0
+          this.__rnLastSlowParseAt = now
+          this.__rnSuppressedSlowParseCount = 0
+          console.log('[minecraft-protocol] slow parse', {
+            name: packet?.data?.name,
+            ms: __rnMs,
+            bytes: chunk.length,
+            suppressed,
+          })
+        } else {
+          this.__rnSuppressedSlowParseCount = (this.__rnSuppressedSlowParseCount || 0) + 1
+        }
       }
       if (packet.metadata.size !== chunk.length && !this.noErrorLogging) {
         console.log('Chunk size is ' + chunk.length + ' but only ' + packet.metadata.size + ' was read ; partial packet : ' +
